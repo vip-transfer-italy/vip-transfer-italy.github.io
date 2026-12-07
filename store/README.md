@@ -19,6 +19,7 @@
 
 Документы:
 - **[docs/FREE_START.md](docs/FREE_START.md)** — бесплатный старт за вечер: наложка + Oracle Free + DuckDNS.
+- **[docs/LAUNCH.md](docs/LAUNCH.md)** — план перших замовлень за 14 днів: сезонний набір OTD, сценарії відео, Prom/OLX.
 - **[docs/DEPLOY.md](docs/DEPLOY.md)** — пошаговый запуск для новичка.
 - **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** — выбор стека, сравнение с Shopify, схемы процессов.
 - **[docs/GROWTH.md](docs/GROWTH.md)** — как получить первые заказы и честная экономика.

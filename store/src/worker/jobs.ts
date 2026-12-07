@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { refreshFxRate } from "@/lib/settings";
-import { runAutoImport, runSync } from "@/lib/services/catalog";
+import { importList, runAutoImport, runSync } from "@/lib/services/catalog";
+import { OTD_STARTER } from "@/lib/starter";
 import { runFulfillment, runTracking } from "@/lib/services/fulfillment";
 import { cancelStaleOrders } from "@/lib/services/orders";
 import { sendDailyReport } from "@/lib/services/reports";
@@ -10,6 +11,7 @@ export const jobs: Record<string, [() => Promise<unknown>, number]> = {
   fx: [refreshFxRate, 5],
   sync: [runSync, 180],
   import: [runAutoImport, 180],
+  starter: [() => importList("otd", OTD_STARTER.map(([id]) => id)), 60],
   fulfillment: [runFulfillment, 30],
   tracking: [runTracking, 60],
   report: [sendDailyReport, 10],

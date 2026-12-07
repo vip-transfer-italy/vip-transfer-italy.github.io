@@ -287,3 +287,48 @@ export async function runSync() {
   }
   return { updated, deactivated, reactivated, failed };
 }
+
+/** Ссылка или id товара поставщика → id (otd.com.ua/product/1234 → 1234) */
+export function normalizeRef(supplier: string, ref: string): string {
+  const r = ref.trim();
+  if (supplier === "otd") return r.match(/product\/(\d+)/)?.[1] ?? r;
+  if (supplier === "cj" && r.startsWith("http")) return r.match(/[-/]p?([0-9A-F]{8}-[0-9A-F-]{20,}|\d{10,})/i)?.[1] ?? r;
+  return r;
+}
+
+/** Импорт списка товаров (ручной выбор). Категория — по ключевым словам в названии, если не указана */
+export async function importList(supplierId: string, refs: string[], categoryId: string | null = null) {
+  const categories = await db.category.findMany({ orderBy: { sortOrder: "asc" } });
+  const result = { created: 0, exists: 0, rejected: 0, notFound: 0, errors: 0, details: [] as string[] };
+  for (const raw of refs) {
+    const id = normalizeRef(supplierId, raw);
+    if (!id) continue;
+    try {
+      const sp = await getSupplier(supplierId).getProduct(id);
+      if (!sp) {
+        result.notFound++;
+        result.details.push(`${id}: не найден у поставщика`);
+        continue;
+      }
+      const t = sp.title.toLowerCase();
+      const cat = categoryId ?? categories.find((c) => c.keywords.some((k) => t.includes(k.toLowerCase())))?.id ?? null;
+      const r = await importProduct(supplierId, id, { manual: true, categoryId: cat, prefetched: sp });
+      if (r.status === "created") result.created++;
+      else if (r.status === "exists") result.exists++;
+      else if (r.status === "not_found") result.notFound++;
+      else {
+        result.rejected++;
+        result.details.push(`${id}: ${r.reasons.join("; ")}`);
+      }
+    } catch (err) {
+      result.errors++;
+      result.details.push(`${id}: ${errMessage(err)}`);
+    }
+  }
+  await log.info({
+    action: "import.list",
+    message: `Импорт списка (${supplierId}): создано ${result.created}, уже были ${result.exists}, не прошли ${result.rejected}, не найдено ${result.notFound}, ошибок ${result.errors}${result.details.length ? `\n${result.details.slice(0, 30).join("\n")}` : ""}`,
+  });
+  if (result.errors) await log.error({ action: "import.list", message: `Импорт списка: ${result.errors} ошибок (подробности в журнале)` });
+  return result;
+}

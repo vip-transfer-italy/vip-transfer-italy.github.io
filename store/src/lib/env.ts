@@ -34,6 +34,8 @@ const schema = z.object({
   COD_ENABLED: z.string().optional().transform((v) => v !== "false"),
   /** Максимальная сумма заказа с наложенным платежом (защита от фейковых заказов) */
   COD_MAX_TOTAL_UAH: num(3000),
+  /** Задержка перед передачей заказа с наложкой поставщику (мин): успеть позвонить клиенту и отменить фейк. 0 — сразу */
+  COD_HOLD_MINUTES: num(0),
 
   WAYFORPAY_MERCHANT_ACCOUNT: z.string().default(""),
   WAYFORPAY_SECRET_KEY: z.string().default(""),

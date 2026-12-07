@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { ADMIN_COOKIE, SESSION_TTL_SEC, checkPassword, createSessionValue, requireAdmin } from "@/lib/admin-auth";
 import { log, errMessage } from "@/lib/logger";
 import { runJob } from "@/lib/jobs";
-import { importProduct } from "@/lib/services/catalog";
+import { importList, importProduct, normalizeRef } from "@/lib/services/catalog";
 import { markShipped, retryFulfillment } from "@/lib/services/fulfillment";
 import { jobs } from "@/worker/jobs";
 
@@ -91,12 +91,15 @@ export async function saveProduct(formData: FormData) {
 export async function manualImport(formData: FormData) {
   await requireAdmin();
   const supplier = String(formData.get("supplier"));
-  let ref = String(formData.get("ref") ?? "").trim();
-  // поддержка ссылки на товар CJ: берём последний id из URL
-  const m = ref.match(/[-/]p?([0-9A-F]{8}-[0-9A-F-]{20,}|\d{10,})/i);
-  if (supplier === "cj" && ref.startsWith("http") && m) ref = m[1];
+  const refs = String(formData.get("ref") ?? "").split(/[\s,;]+/).filter(Boolean);
   const categoryId = String(formData.get("categoryId") ?? "") || null;
   let msg: string;
+  if (refs.length > 1) {
+    const r = await importList(supplier, refs.slice(0, 100), categoryId);
+    msg = `Создано ${r.created}, уже были ${r.exists}, не прошли проверки ${r.rejected}, не найдено ${r.notFound}, ошибок ${r.errors}. Новые товары — в «Модерации».${r.details.length ? " " + r.details.slice(0, 5).join(" · ") : ""}`;
+    redirect(`/admin/import?msg=${encodeURIComponent(msg)}`);
+  }
+  const ref = normalizeRef(supplier, refs[0] ?? "");
   try {
     const r = await importProduct(supplier, ref, { manual: true, categoryId });
     msg =

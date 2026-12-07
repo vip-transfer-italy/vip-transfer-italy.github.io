@@ -19,6 +19,7 @@ export default async function Import({ searchParams }: { searchParams: Promise<{
   await requireAdmin();
   const { msg } = await searchParams;
   const e = env();
+  const jobs = e.SUPPLIERS.includes("otd") ? [...JOBS, ["starter", "Импортировать стартовый набор OTD (зима)"] as [string, string]] : JOBS;
   const categories = await db.category.findMany({ orderBy: { sortOrder: "asc" } });
   return (
     <>
@@ -30,8 +31,8 @@ export default async function Import({ searchParams }: { searchParams: Promise<{
           <p className="small muted">Товар проходит те же проверки (маржа, наличие, срок доставки), текст переписывается автоматически.</p>
           <label>Поставщик</label>
           <select name="supplier">{e.SUPPLIERS.map((s) => <option key={s} value={s}>{getSupplier(s).displayName}</option>)}</select>
-          <label>ID товара у поставщика (для CJ можно ссылку)</label>
-          <input name="ref" required placeholder="например 1234567890 или g123 для группы в YML" />
+          <label>ID или ссылки на товары — можно несколько, каждый с новой строки</label>
+          <textarea name="ref" required rows={4} placeholder={"https://otd.com.ua/product/2842957\n2843139\nили g123 для группы в YML"} />
           <label>Категория</label>
           <select name="categoryId"><option value="">—</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
           <button className="btn" style={{ marginTop: 12 }}>Импортировать</button>
@@ -39,7 +40,7 @@ export default async function Import({ searchParams }: { searchParams: Promise<{
         <div className="panel">
           <h2>Запустить сейчас</h2>
           <p className="small muted">Всё это работает автоматически по расписанию. Кнопки — для ручного запуска.</p>
-          {JOBS.map(([job, label]) => (
+          {jobs.map(([job, label]) => (
             <form key={job} action={runJobNow} style={{ marginBottom: 8 }}>
               <input type="hidden" name="job" value={job} />
               <button className="btn secondary block">{label}</button>

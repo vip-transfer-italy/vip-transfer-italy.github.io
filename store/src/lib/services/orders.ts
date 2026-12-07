@@ -132,7 +132,10 @@ export async function createOrder(input: CheckoutInput) {
           },
         });
         for (const supplier of suppliers) {
-          const so = await tx.supplierOrder.create({ data: { orderId: o.id, supplier } });
+          const hold = cod ? env().COD_HOLD_MINUTES : 0;
+          const so = await tx.supplierOrder.create({
+            data: { orderId: o.id, supplier, ...(hold > 0 ? { nextAttemptAt: new Date(Date.now() + hold * 60_000) } : {}) },
+          });
           for (const l of lines.filter((x) => x.v.product.supplier === supplier)) {
             await tx.orderItem.create({
               data: {
@@ -163,7 +166,13 @@ export async function createOrder(input: CheckoutInput) {
       action: "order.cod",
       entity: "order",
       entityId: order.number,
-      message: `💰 Новый заказ с оплатой при получении: ${itemsTotal / 100} грн, ${input.city}. Передан в автозаказ.`,
+      message:
+        `💰 Новый заказ ${order.number} с оплатой при получении: ${itemsTotal / 100} грн\n` +
+        `${input.customerName}, ${input.phone}, ${input.city}\n` +
+        lines.map((l) => `• ${l.v.product.title.slice(0, 60)} × ${l.quantity}`).join("\n") +
+        (env().COD_HOLD_MINUTES > 0
+          ? `\nУйдёт поставщику через ${env().COD_HOLD_MINUTES} мин. Позвоните/напишите клиенту в Viber для подтверждения; фейк — админка → заказ → статус CANCELLED.`
+          : "\nПередан в автозаказ."),
       alert: true,
     });
     await notifyCustomer(order.id, "order_confirmed").catch((err) =>

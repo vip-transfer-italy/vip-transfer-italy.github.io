@@ -98,6 +98,7 @@ PY
   setv SMTP_PASS "$SMTP_PASS"
   setv MAIL_FROM "$SHOP_NAME <$SELLER_EMAIL>"
   setv COD_ENABLED "true"
+  setv COD_HOLD_MINUTES "30"
   setv POSTGRES_PASSWORD "$(openssl rand -hex 24)"
   setv SESSION_SECRET "$(openssl rand -hex 32)"
   setv ADMIN_PASSWORD "$ADMIN_PASSWORD"

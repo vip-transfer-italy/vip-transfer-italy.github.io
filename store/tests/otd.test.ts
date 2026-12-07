@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { resetEnvCache } from "@/lib/env";
-import { importProduct, runSync } from "@/lib/services/catalog";
+import { importList, importProduct, normalizeRef, runSync } from "@/lib/services/catalog";
 import { CheckoutSchema, createOrder } from "@/lib/services/orders";
 import { runFulfillment, runTracking } from "@/lib/services/fulfillment";
 import { mapOtdStatus, resetOtdCache } from "@/lib/suppliers/otd";
@@ -156,6 +156,29 @@ describe("поставщик OTD (API)", () => {
     resetOtdCache();
     await runSync();
     expect((await db.product.findUniqueOrThrow({ where: { id: p.id } })).status).toBe("INACTIVE"); // не изменился из-за сбоя
+  });
+
+  it("импорт списка: ссылки OTD, категория по ключевым словам, несуществующий id не ломает остальные", async () => {
+    await db.category.create({ data: { slug: "osvitlennia", name: "Освітлення", keywords: ["нічник"] } });
+    expect(normalizeRef("otd", "https://otd.com.ua/product/1234?x=1")).toBe("1234");
+    const r = await importList("otd", ["https://otd.com.ua/product/1234", "999999", "1300"]);
+    expect(r).toMatchObject({ created: 1, rejected: 1, notFound: 1, errors: 0 }); // 1300 без фото — не проходит проверку
+    const p = await db.product.findFirstOrThrow({ where: { supplierProductId: "1234" }, include: { category: true } });
+    expect(p.category?.slug).toBe("osvitlennia");
+    expect((await importList("otd", ["1234"])).exists).toBe(1);
+  });
+
+  it("COD_HOLD_MINUTES: заказ ждёт подтверждения, отменённый не уходит поставщику", async () => {
+    process.env.COD_HOLD_MINUTES = "30";
+    resetEnvCache();
+    const p = await importActive();
+    const { order } = await createOrder(CheckoutSchema.parse({ ...checkout(p.variants[0].id), paymentMethod: "cod" }));
+    await runFulfillment();
+    expect(otd.state.posts).toHaveLength(0);
+    await db.order.update({ where: { id: order.id }, data: { status: "CANCELLED" } });
+    await db.supplierOrder.updateMany({ where: { orderId: order.id }, data: { nextAttemptAt: new Date(Date.now() - 1000) } });
+    await runFulfillment();
+    expect(otd.state.posts).toHaveLength(0);
   });
 
   it("статусы OTD → наши статусы", () => {
