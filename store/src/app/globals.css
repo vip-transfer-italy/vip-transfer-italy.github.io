@@ -64,6 +64,7 @@ h2 { font-size: 1.35rem; }
 
 /* product */
 .product { display: grid; gap: 28px; padding: 24px 0 40px; }
+.product > *, .layout-2 > * { min-width: 0; }
 @media (min-width: 860px) { .product { grid-template-columns: 1.1fr 1fr; } }
 .gallery-main { border-radius: var(--radius); background: #fff; aspect-ratio: 1; object-fit: contain; width: 100%; height: auto; }
 .thumbs { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; }

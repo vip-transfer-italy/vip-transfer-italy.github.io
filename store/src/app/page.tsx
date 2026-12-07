@@ -22,7 +22,7 @@ export default async function Home() {
     <div className="container">
       <section className="hero">
         <h1>Практичні речі для затишного дому</h1>
-        <p>Кухня, ванна, зберігання та декор — перевірені товари з реальними фото та чесними термінами доставки.</p>
+        <p>Світло без світла, новорічний декор і корисні речі для дому — склад в Україні, відправка Новою Поштою, чесні терміни доставки.</p>
         <div className="trust">
           {e.WAYFORPAY_MERCHANT_ACCOUNT ? (
             <div><b>🔒 Безпечна оплата</b>Карткою, Apple Pay, Google Pay{e.COD_ENABLED ? " або при отриманні" : ""}</div>
