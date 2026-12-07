@@ -18,6 +18,8 @@ export interface SupplierShipping {
   daysMin: number;
   daysMax: number;
   logisticName?: string;
+  /** Доставку оплачивает покупатель при получении (по тарифам перевозчика) */
+  paidByBuyer?: boolean;
 }
 
 export interface SupplierProduct {
@@ -56,7 +58,7 @@ export interface CreateSupplierOrderInput {
   orderNumber: string;           // наш номер — для идемпотентности
   address: ShippingAddress;
   logisticName?: string | null;
-  items: Array<{ variantId: string; productId: string; quantity: number; title: string; variantName: string }>;
+  items: Array<{ variantId: string; productId: string; quantity: number; title: string; variantName: string; unitPriceUah?: number }>;
   comment?: string | null;
   /** Наложенный платёж: сумма в гривнах, которую перевозчик берёт с клиента */
   cashOnDeliveryUah?: number | null;
@@ -77,10 +79,12 @@ export interface SupplierOrderStatus {
   carrier?: string;
   trackingUrl?: string;
   raw?: string;
+  /** Списано поставщиком за доставку туда-обратно при отказе, в UAH */
+  returnFee?: number;
 }
 
 export interface SupplierAdapter {
-  readonly id: "cj" | "yml" | "mock";
+  readonly id: "cj" | "yml" | "otd" | "mock";
   readonly displayName: string;
   /** Может ли поставщик принять заказ без участия человека */
   readonly autoOrder: boolean;

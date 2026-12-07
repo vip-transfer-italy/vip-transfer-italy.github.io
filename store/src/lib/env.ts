@@ -44,7 +44,7 @@ const schema = z.object({
     .string()
     .default("mock")
     .transform((v) => v.split(",").map((s) => s.trim()).filter(Boolean))
-    .pipe(z.array(z.enum(["cj", "yml", "mock"])).min(1)),
+    .pipe(z.array(z.enum(["cj", "yml", "otd", "mock"])).min(1)),
   CJ_API_KEY: z.string().default(""),
   CJ_API_BASE: z.string().default("https://developers.cjdropshipping.com/api2.0/v1"),
   CJ_FROM_COUNTRY: z.string().default("CN"),
@@ -62,6 +62,24 @@ const schema = z.object({
   YML_DELIVERY_DAYS_MAX: num(4),
   /** Категории фида (id через запятую), которые импортировать. Пусто — все */
   YML_CATEGORY_IDS: z.string().default(""),
+  // OTD (otd.com.ua) — поставщик с API: товары, заказы с наложенным платежом, ТТН
+  OTD_API_KEY: z.string().default(""),
+  OTD_API_BASE: z.string().default("https://otd.com.ua/api/v1"),
+  /** XML-выгрузка OTD (кабинет → XML) — только чтобы взять описания товаров. Необязательно */
+  OTD_FEED_URL: z.string().default(""),
+  /** id категорий OTD через запятую. Пусто — все */
+  OTD_CATEGORY_IDS: z.string().default(""),
+  OTD_MARKUP: num(1.5),
+  /** Продавать по РРЦ OTD (рекомендуется) */
+  OTD_USE_RRC: z.string().optional().transform((v) => v !== "false"),
+  /** Доставку и комиссию наложки оплачивает покупатель на почте (так у OTD по умолчанию) */
+  OTD_BUYER_PAYS_SHIPPING: z.string().optional().transform((v) => v !== "false"),
+  /** Если доставку оплачиваете вы — средняя стоимость посылки, закладывается в цену */
+  OTD_SHIPPING_COST_UAH: num(90),
+  OTD_CARRIER: z.enum(["NP", "UP"]).default("NP"),
+  /** Срок: отправка 1–3 раб. дня + 1–2 дня Новой Почтой */
+  OTD_DELIVERY_DAYS_MIN: num(2),
+  OTD_DELIVERY_DAYS_MAX: num(6),
   NOVA_POSHTA_API_KEY: z.string().default(""),
 
   PRICE_MARKUP: num(2.2),
@@ -135,8 +153,13 @@ export function paymentMethods(suppliers: string[]): { card: boolean; cod: boole
   return {
     card: Boolean(e.WAYFORPAY_MERCHANT_ACCOUNT && e.WAYFORPAY_SECRET_KEY),
     // наложку принимает только местный поставщик (CJ отправляет из-за границы)
-    cod: e.COD_ENABLED && suppliers.length > 0 && suppliers.every((s) => s === "yml" || (s === "mock" && e.NODE_ENV !== "production")),
+    cod: e.COD_ENABLED && suppliers.length > 0 && suppliers.every((s) => isLocalSupplier(s) || (s === "mock" && e.NODE_ENV !== "production")),
   };
+}
+
+/** Поставщик со складом в Украине (Новая Почта, наложенный платёж) */
+export function isLocalSupplier(supplier: string): boolean {
+  return supplier === "yml" || supplier === "otd";
 }
 
 /** Для тестов: сбросить кэш после изменения process.env */

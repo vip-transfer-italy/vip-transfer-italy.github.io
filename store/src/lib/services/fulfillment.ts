@@ -67,6 +67,7 @@ async function placeOne(so: SupplierOrder & { order: { id: string; number: strin
         quantity: i.quantity,
         title: i.title,
         variantName: i.variantName,
+        unitPriceUah: i.unitPrice / 100,
       })),
     });
     const cost = result.cost != null && result.currency ? Math.round(result.cost * (await rateFor(result.currency)) * 100) : null;
@@ -151,9 +152,12 @@ export async function runTracking() {
         if ((await refreshOrderStatus(so.orderId)) === "DELIVERED") await notifyCustomer(so.orderId, "delivered");
       }
       if (st.state === "cancelled") {
-        await db.supplierOrder.update({ where: { id: so.id }, data: { status: "CANCELLED", lastError: st.raw ?? "cancelled" } });
+        await db.supplierOrder.update({
+          where: { id: so.id },
+          data: { status: "CANCELLED", lastError: st.raw ?? "cancelled", ...(st.returnFee ? { returnFee: Math.round(st.returnFee * 100) } : {}) },
+        });
         await db.order.update({ where: { id: so.orderId }, data: { status: "NEEDS_ATTENTION" } });
-        await log.error({ action: "tracking.cancelled", entity: "order", entityId: so.order.number, message: `${so.order.paymentMethod === "cod" ? "Клиент отказался от посылки / возврат" : "Поставщик/перевозчик отменил отправку"} (${st.raw ?? "—"}). Свяжитесь с клиентом и поставщиком.` });
+        await log.error({ action: "tracking.cancelled", entity: "order", entityId: so.order.number, message: `${so.order.paymentMethod === "cod" ? "Клиент отказался от посылки / возврат" : "Поставщик/перевозчик отменил отправку"} (${st.raw ?? "—"})${st.returnFee ? `, списано за доставку туда-обратно ${st.returnFee} грн` : ""}. Свяжитесь с клиентом и поставщиком.` });
       }
     } catch (err) {
       await log.warn({ action: "tracking.check", entity: "order", entityId: so.order.number, message: errMessage(err) });
@@ -205,14 +209,14 @@ export async function findStuck() {
       where: {
         status: "ORDERED",
         OR: [
-          { supplier: "yml", orderedAt: { lt: hours(48) } },
-          { supplier: { not: "yml" }, orderedAt: { lt: hours(24 * 6) } },
+          { supplier: { in: ["yml", "otd"] }, orderedAt: { lt: hours(48) } },
+          { supplier: { notIn: ["yml", "otd"] }, orderedAt: { lt: hours(24 * 6) } },
         ],
       },
       select: { order: { select: { number: true } }, supplier: true },
     }),
     db.supplierOrder.findMany({
-      where: { status: "SHIPPED", OR: [{ supplier: "yml", shippedAt: { lt: hours(24 * 7) } }, { supplier: { not: "yml" }, shippedAt: { lt: hours(24 * 40) } }] },
+      where: { status: "SHIPPED", OR: [{ supplier: { in: ["yml", "otd"] }, shippedAt: { lt: hours(24 * 7) } }, { supplier: { notIn: ["yml", "otd"] }, shippedAt: { lt: hours(24 * 40) } }] },
       select: { order: { select: { number: true } } },
     }),
     db.order.findMany({ where: { status: "NEEDS_ATTENTION" }, select: { number: true } }),

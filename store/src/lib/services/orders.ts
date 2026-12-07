@@ -125,6 +125,7 @@ export async function createOrder(input: CheckoutInput) {
             ...(cod ? { status: "PAID" as const, paymentMethod: "cod", paymentProvider: "cod" } : {}),
             itemsTotal,
             shippingTotal: 0,
+            shippingPaidByBuyer: lines.some((l) => l.v.product.shippingPaidByBuyer),
             total: itemsTotal,
             costTotal,
             fxRate,

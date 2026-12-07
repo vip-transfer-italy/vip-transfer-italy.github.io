@@ -85,7 +85,7 @@ export interface SyncPlan {
   note: string | null;
   variantUpdates: Array<{ id: string; cost: number; price: number; stock: number; active: boolean }>;
   warnings: string[];
-  shipping: { cost: number; daysMin: number; daysMax: number; logisticName?: string } | null;
+  shipping: { cost: number; daysMin: number; daysMax: number; logisticName?: string; paidByBuyer?: boolean } | null;
 }
 
 /**
@@ -148,7 +148,7 @@ export function planSync(
     variantUpdates,
     warnings,
     shipping: fresh.shipping
-      ? { cost: fresh.shipping.cost, daysMin: fresh.shipping.daysMin, daysMax: fresh.shipping.daysMax, logisticName: fresh.shipping.logisticName }
+      ? { cost: fresh.shipping.cost, daysMin: fresh.shipping.daysMin, daysMax: fresh.shipping.daysMax, logisticName: fresh.shipping.logisticName, paidByBuyer: fresh.shipping.paidByBuyer }
       : null,
   };
 }

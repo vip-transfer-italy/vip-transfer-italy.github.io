@@ -47,7 +47,8 @@ export function buildMessage(kind: NotificationKind, o: OrderWithItems): { subje
           subject: `Замовлення ${o.number} прийнято`,
           text:
             `Вітаємо, ${o.customerName}!\n\nДякуємо за замовлення ${o.number}.\n\n${items}\n\n` +
-            `Оплата: при отриманні на Новій Пошті — ${formatUah(o.total)} (перевізник може стягнути свою комісію за переказ).\n` +
+            `Оплата: при отриманні на Новій Пошті — ${formatUah(o.total)} за товари` +
+            (o.shippingPaidByBuyer ? ` + доставка і комісія за переказ за тарифами перевізника.\n` : ` (перевізник може стягнути свою комісію за переказ).\n`) +
             `Доставка: ${o.region}, ${o.city}, ${o.address}.\nНадішлемо номер ТТН, щойно посилку буде відправлено.` +
             footer,
           sms: `${e.SHOP_NAME}: замовлення ${o.number} прийнято, оплата при отриманні. ТТН надішлемо після відправки.`,
@@ -57,7 +58,7 @@ export function buildMessage(kind: NotificationKind, o: OrderWithItems): { subje
         subject: `Замовлення ${o.number} оплачено`,
         text:
           `Вітаємо, ${o.customerName}!\n\nДякуємо за замовлення ${o.number}. Оплату ${formatUah(o.total)} отримано.\n\n${items}\n\n` +
-          `Доставка: ${o.region}, ${o.city}, ${o.address}.\nМи надішлемо трек-номер, щойно посилку буде відправлено.` +
+          `Доставка: ${o.region}, ${o.city}, ${o.address}.${o.shippingPaidByBuyer ? " Вартість доставки сплачується при отриманні за тарифами перевізника." : ""}\nМи надішлемо трек-номер, щойно посилку буде відправлено.` +
           footer,
         sms: `${e.SHOP_NAME}: замовлення ${o.number} оплачено. Трек-номер надішлемо після відправки.`,
       };

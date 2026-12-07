@@ -18,7 +18,7 @@ export async function setSetting(key: string, value: unknown) {
 export function pricingRules(supplier: string = "cj"): PricingRules {
   const e = env();
   return {
-    markup: supplier === "yml" ? e.YML_MARKUP : e.PRICE_MARKUP,
+    markup: supplier === "yml" ? e.YML_MARKUP : supplier === "otd" ? e.OTD_MARKUP : e.PRICE_MARKUP,
     fixedFeeUah: e.PRICE_FIXED_FEE_UAH,
     paymentFeePercent: e.PAYMENT_FEE_PERCENT,
     taxPercent: e.TAX_PERCENT,

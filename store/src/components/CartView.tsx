@@ -14,6 +14,7 @@ interface Item {
   deliveryDaysMin: number;
   deliveryDaysMax: number;
   international: boolean;
+  shippingPaidByBuyer: boolean;
 }
 
 const fmt = (kop: number) => new Intl.NumberFormat("uk-UA").format(kop / 100) + " ₴";
@@ -206,7 +207,10 @@ export function CartView({ cardEnabled, codEnabled, codMax }: { cardEnabled: boo
             </div>
           </div>
         ))}
-        <div className="row" style={{ marginTop: 12 }}><span>Доставка</span><span>включена в ціну</span></div>
+        <div className="row" style={{ marginTop: 12 }}>
+          <span>Доставка</span>
+          <span>{rows.some((r) => r.item.shippingPaidByBuyer) ? "за тарифами перевізника, при отриманні" : "включена в ціну"}</span>
+        </div>
         <div className="row small muted"><span>Термін доставки</span><span>{minDays}–{maxDays} днів</span></div>
         <div className="row total"><span>Разом</span><span>{fmt(total)}</span></div>
       </aside>

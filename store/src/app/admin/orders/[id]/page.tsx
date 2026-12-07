@@ -58,7 +58,7 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
                   <form action={setTracking} className="inline-form">
                     <input type="hidden" name="soId" value={s.id} /><input type="hidden" name="orderId" value={o.id} />
                     <input name="ttn" placeholder="ТТН / трек-номер" required />
-                    <input name="carrier" placeholder="Перевозчик" defaultValue={s.supplier === "yml" ? "Нова Пошта" : ""} />
+                    <input name="carrier" placeholder="Перевозчик" defaultValue={s.supplier === "yml" || s.supplier === "otd" ? "Нова Пошта" : ""} />
                     <button className="btn small">Сохранить и уведомить клиента</button>
                   </form>
                 )}

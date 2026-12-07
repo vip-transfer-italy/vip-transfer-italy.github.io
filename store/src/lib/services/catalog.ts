@@ -1,6 +1,6 @@
 import { Prisma, type ProductStatus } from "@prisma/client";
 import { db } from "../db";
-import { env } from "../env";
+import { env, isLocalSupplier } from "../env";
 import { log, errMessage } from "../logger";
 import { pricingRules, rateFor, getSetting, setSetting } from "../settings";
 import { rewriteAvailable, rewriteProduct, slugify, type RewriteResult } from "../content/rewrite";
@@ -12,12 +12,12 @@ export function importFilters(supplier: string): ImportFilters {
   return {
     minRating: e.IMPORT_MIN_RATING,
     minReviews: e.IMPORT_MIN_REVIEWS,
-    maxDeliveryDays: supplier === "yml" ? Math.max(e.IMPORT_MAX_DELIVERY_DAYS, 14) : e.IMPORT_MAX_DELIVERY_DAYS,
+    maxDeliveryDays: isLocalSupplier(supplier) ? Math.max(e.IMPORT_MAX_DELIVERY_DAYS, 14) : e.IMPORT_MAX_DELIVERY_DAYS,
     maxCost: e.IMPORT_MAX_COST_USD,
-    processingDays: supplier === "yml" ? 0 : e.PROCESSING_DAYS,
+    processingDays: isLocalSupplier(supplier) ? 0 : e.PROCESSING_DAYS,
     autoPublish: e.IMPORT_AUTO_PUBLISH,
     requireRating: supplier === "cj",
-    useRrp: supplier === "yml" && e.YML_USE_RRC,
+    useRrp: (supplier === "yml" && e.YML_USE_RRC) || (supplier === "otd" && e.OTD_USE_RRC),
   };
 }
 
@@ -114,6 +114,7 @@ export async function importProduct(
       deliveryDaysMin: shipping.daysMin + procDays,
       deliveryDaysMax: shipping.daysMax + procDays,
       logisticName: shipping.logisticName,
+      shippingPaidByBuyer: shipping.paidByBuyer ?? false,
       rating: sp.rating != null ? new Prisma.Decimal(sp.rating) : null,
       reviewsCount: sp.reviewsCount ?? 0,
       priceFrom: Math.min(...decision.sellable.map((s) => s.price.price)),
@@ -182,7 +183,7 @@ export async function runAutoImport() {
 
 async function collectCandidates(supplier: SupplierAdapter, categories: Array<{ id: string; keywords: string[]; supplierCategoryId: string | null }>) {
   const out: Array<{ id: string; categoryId: string | null }> = [];
-  if (supplier.id === "yml") {
+  if (isLocalSupplier(supplier.id)) {
     // фид местного поставщика уже ограничен категориями из YML_CATEGORY_IDS — распределяем по ключевым словам
     for (let page = 1; page <= 50; page++) {
       const list = await supplier.search({ page, pageSize: 200 });
@@ -260,6 +261,7 @@ export async function runSync() {
                     deliveryDaysMin: plan.shipping.daysMin + filters.processingDays,
                     deliveryDaysMax: plan.shipping.daysMax + filters.processingDays,
                     logisticName: plan.shipping.logisticName,
+                    shippingPaidByBuyer: plan.shipping.paidByBuyer ?? false,
                   }
                 : {}),
             },

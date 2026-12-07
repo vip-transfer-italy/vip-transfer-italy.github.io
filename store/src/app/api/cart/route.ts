@@ -10,7 +10,7 @@ export async function POST(req: Request) {
   if (!parsed.success) return NextResponse.json({ error: "bad request" }, { status: 400 });
   const vs = await db.variant.findMany({
     where: { id: { in: parsed.data.variantIds } },
-    include: { product: { select: { title: true, slug: true, images: true, status: true, deliveryDaysMin: true, deliveryDaysMax: true, supplier: true } } },
+    include: { product: { select: { title: true, slug: true, images: true, status: true, deliveryDaysMin: true, deliveryDaysMax: true, supplier: true, shippingPaidByBuyer: true } } },
   });
   return NextResponse.json({
     items: vs.map((v) => ({
@@ -25,6 +25,7 @@ export async function POST(req: Request) {
       deliveryDaysMin: v.product.deliveryDaysMin,
       deliveryDaysMax: v.product.deliveryDaysMax,
       international: v.product.supplier === "cj",
+      shippingPaidByBuyer: v.product.shippingPaidByBuyer,
     })),
   });
 }

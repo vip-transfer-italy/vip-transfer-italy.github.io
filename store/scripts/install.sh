@@ -35,9 +35,15 @@ else
   SELLER_ADDRESS=$(ask "Адрес ФОП" "")
   SELLER_EMAIL=$(ask "Email для клиентов" "")
   SELLER_PHONE=$(ask "Телефон для клиентов (+380...)" "")
-  YML_FEED_URL=$(ask "Ссылка на YML/XML-фид поставщика" "")
-  YML_SUPPLIER_NAME=$(ask "Название поставщика" "Постачальник")
-  YML_ORDER_EMAIL=$(ask "Email поставщика для заказов" "")
+  OTD_API_KEY=$(ask "API-ключ OTD (кабинет otd.com.ua → Інтеграції → API; Enter — другой поставщик с YML-фидом)" "")
+  YML_FEED_URL=""; YML_SUPPLIER_NAME="Постачальник"; YML_ORDER_EMAIL=""; OTD_FEED_URL=""
+  if [ -n "$OTD_API_KEY" ]; then
+    OTD_FEED_URL=$(ask "Ссылка на XML-выгрузку OTD для описаний товаров (Enter — пропустить)" "")
+  else
+    YML_FEED_URL=$(ask "Ссылка на YML/XML-фид поставщика" "")
+    YML_SUPPLIER_NAME=$(ask "Название поставщика" "Постачальник")
+    YML_ORDER_EMAIL=$(ask "Email поставщика для заказов" "")
+  fi
   NOVA_POSHTA_API_KEY=$(ask "API-ключ Новой Почты (Enter — пропустить)" "")
   TELEGRAM_BOT_TOKEN=$(ask "Токен Telegram-бота от @BotFather" "")
   TELEGRAM_CHAT_ID=$(ask "Ваш Telegram chat_id" "")
@@ -74,7 +80,13 @@ PY
   setv SELLER_ADDRESS "$SELLER_ADDRESS"
   setv SELLER_EMAIL "$SELLER_EMAIL"
   setv SELLER_PHONE "$SELLER_PHONE"
-  setv SUPPLIERS "yml"
+  if [ -n "$OTD_API_KEY" ]; then
+    setv SUPPLIERS "otd"
+    setv OTD_API_KEY "$OTD_API_KEY"
+    setv OTD_FEED_URL "$OTD_FEED_URL"
+  else
+    setv SUPPLIERS "yml"
+  fi
   setv YML_FEED_URL "$YML_FEED_URL"
   setv YML_SUPPLIER_NAME "$YML_SUPPLIER_NAME"
   setv YML_ORDER_EMAIL "$YML_ORDER_EMAIL"

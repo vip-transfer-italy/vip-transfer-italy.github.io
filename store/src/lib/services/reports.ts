@@ -15,6 +15,8 @@ export interface Stats {
   profit: number;
   avgCheck: number;
   pendingPayment: number;
+  /** Списано поставщиками за доставку туда-обратно при отказах (наложка) */
+  returnFees: number;
 }
 
 export async function getStats(from: Date, to: Date): Promise<Stats> {
@@ -31,13 +33,16 @@ export async function getStats(from: Date, to: Date): Promise<Stats> {
     cost += actual ?? o.costTotal;
     fees += Math.round((paid * feePct) / 100);
   }
+  const returnAgg = await db.supplierOrder.aggregate({ where: { updatedAt: { gte: from, lt: to }, returnFee: { not: null } }, _sum: { returnFee: true } });
+  const returnFees = returnAgg._sum.returnFee ?? 0;
   const pendingPayment = await db.order.count({ where: { createdAt: { gte: from, lt: to }, status: "PENDING_PAYMENT" } });
   return {
     orders: orders.length,
     revenue,
     cost,
     fees,
-    profit: revenue - cost - fees,
+    profit: revenue - cost - fees - returnFees,
+    returnFees,
     avgCheck: orders.length ? Math.round(revenue / orders.length) : 0,
     pendingPayment,
   };
@@ -89,7 +94,7 @@ export async function buildDailyReport(): Promise<string> {
     ``,
     `Заказов оплачено: <b>${d.orders}</b> (не оплачено: ${d.pendingPayment})`,
     `Выручка: <b>${formatUah(d.revenue)}</b>`,
-    `Себестоимость: ${formatUah(d.cost)} · комиссия и налог: ${formatUah(d.fees)}`,
+    `Себестоимость: ${formatUah(d.cost)} · комиссия и налог: ${formatUah(d.fees)}${d.returnFees ? ` · отказы (доставка туда-обратно): ${formatUah(d.returnFees)}` : ""}`,
     `Прибыль: <b>${formatUah(d.profit)}</b>${d.revenue ? ` (${Math.round((d.profit / d.revenue) * 100)}%)` : ""}`,
     `Средний чек: ${formatUah(d.avgCheck)}`,
     ``,

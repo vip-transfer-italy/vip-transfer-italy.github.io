@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { env } from "@/lib/env";
+import { env, isLocalSupplier } from "@/lib/env";
 import { BuyBox } from "@/components/BuyBox";
 import { ProductCard } from "@/components/ProductCard";
 import { cardSelect, toCard, visibleWhere } from "@/lib/catalog-queries";
@@ -41,7 +41,7 @@ export default async function ProductPage({ params }: { params: P }) {
     .map((v) => ({ id: v.id, name: v.name, price: v.price, image: v.image, available: v.active && v.stock > 0 }));
   if (!variants.length) notFound();
   const available = variants.some((v) => v.available);
-  const local = p.supplier === "yml";
+  const local = isLocalSupplier(p.supplier);
 
   const related = p.categoryId
     ? await db.product.findMany({ where: { ...visibleWhere, categoryId: p.categoryId, id: { not: p.id } }, take: 4, orderBy: { createdAt: "desc" }, select: cardSelect })
@@ -66,7 +66,7 @@ export default async function ProductPage({ params }: { params: P }) {
       url: `${e.PUBLIC_SITE_URL}/product/${p.slug}`,
       shippingDetails: {
         "@type": "OfferShippingDetails",
-        shippingRate: { "@type": "MonetaryAmount", value: "0", currency: "UAH" },
+        ...(p.shippingPaidByBuyer ? {} : { shippingRate: { "@type": "MonetaryAmount", value: "0", currency: "UAH" } }),
         shippingDestination: { "@type": "DefinedRegion", addressCountry: "UA" },
         deliveryTime: {
           "@type": "ShippingDeliveryTime",
@@ -109,7 +109,11 @@ export default async function ProductPage({ params }: { params: P }) {
               Орієнтовно {deliveryWindow(p.deliveryDaysMin, p.deliveryDaysMax)}.{" "}
               {local ? "Відправка Новою Поштою зі складу в Україні." : "Міжнародна доставка зі складу постачальника, трек-номер для відстеження."}
             </p>
-            <p>Вартість доставки вже включена в ціну.</p>
+            <p>
+              {p.shippingPaidByBuyer
+                ? `Доставку оплачуєте при отриманні за тарифами ${p.logisticName ?? "перевізника"} (зазвичай 70–120 грн).`
+                : "Вартість доставки вже включена в ціну."}
+            </p>
           </div>
           <div className="info-box">
             <p>

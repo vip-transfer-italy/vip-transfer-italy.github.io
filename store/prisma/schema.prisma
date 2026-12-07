@@ -56,6 +56,8 @@ model Product {
   shippingCost      Decimal       @db.Decimal(10, 2) @default(0)
   brand             String?
   logisticName      String?
+  /// true — доставку оплачивает покупатель на почте (OTD, многие местные поставщики)
+  shippingPaidByBuyer Boolean     @default(false)
 
   rating            Decimal?      @db.Decimal(3, 2)
   reviewsCount      Int           @default(0)
@@ -117,6 +119,8 @@ model Order {
   currency         String      @default("UAH")
   itemsTotal       Int         // копейки
   shippingTotal    Int         @default(0)
+  /// доставку оплачивает покупатель при получении (по тарифам перевозчика)
+  shippingPaidByBuyer Boolean    @default(false)
   total            Int         // копейки — ровно столько должен прислать эквайринг
   costTotal        Int         // ожидаемая себестоимость (закупка + доставка), копейки UAH
   fxRate           Decimal     @db.Decimal(10, 4) // курс USD→UAH на момент заказа
@@ -163,6 +167,7 @@ model SupplierOrder {
   lastError       String?
   nextAttemptAt   DateTime            @default(now())
   cost            Int?                // фактическая стоимость у поставщика, копейки UAH
+  returnFee       Int?                // списано за доставку туда-обратно при отказе, копейки UAH
   trackingNumber  String?
   carrier         String?
   trackingUrl     String?
