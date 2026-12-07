@@ -23,7 +23,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const { t, from } = await searchParams;
   const o = await db.order.findUnique({ where: { id }, include: { items: true, shipments: true } });
   if (!o || !t || t.length !== o.accessToken.length || !crypto.timingSafeEqual(Buffer.from(t), Buffer.from(o.accessToken))) notFound();
-  const [label, tone] = LABELS[o.status] ?? [o.status, ""];
+  let [label, tone] = LABELS[o.status] ?? [o.status, ""];
+  if (o.paymentMethod === "cod" && o.status === "PAID") label = "Прийнято, оплата при отриманні";
   const paid = !["PENDING_PAYMENT", "CANCELLED"].includes(o.status);
   return (
     <div className="container prose">
@@ -33,7 +34,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       {o.status === "PENDING_PAYMENT" && from === "pay" && (
         <p className="muted">Очікуємо підтвердження від платіжної системи — сторінка оновиться автоматично. Якщо оплата не пройшла, оформіть замовлення ще раз.</p>
       )}
-      {paid && from === "pay" && <PurchaseTracker orderNumber={o.number} value={o.total / 100} />}
+      {from === "cod" && <p>Дякуємо! Замовлення прийнято. Оплата — при отриманні на Новій Пошті. Номер ТТН надішлемо на {o.email}.</p>}
+      {paid && (from === "pay" || from === "cod") && <PurchaseTracker orderNumber={o.number} value={o.total / 100} />}
       <div className="panel">
         {o.items.map((i) => (
           <div className="row" key={i.id}>

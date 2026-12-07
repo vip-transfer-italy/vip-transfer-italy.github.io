@@ -30,6 +30,11 @@ const schema = z.object({
   ADMIN_PASSWORD: z.string().default(""),
   SESSION_SECRET: z.string().default(""),
 
+  /** Наложенный платёж (только товары местного поставщика): true/false */
+  COD_ENABLED: z.string().optional().transform((v) => v !== "false"),
+  /** Максимальная сумма заказа с наложенным платежом (защита от фейковых заказов) */
+  COD_MAX_TOTAL_UAH: num(3000),
+
   WAYFORPAY_MERCHANT_ACCOUNT: z.string().default(""),
   WAYFORPAY_SECRET_KEY: z.string().default(""),
   WAYFORPAY_MERCHANT_DOMAIN: z.string().default("localhost"),
@@ -122,6 +127,16 @@ export function env(): Env {
   }
   cached = e;
   return e;
+}
+
+/** Доступные способы оплаты для набора поставщиков в корзине */
+export function paymentMethods(suppliers: string[]): { card: boolean; cod: boolean } {
+  const e = env();
+  return {
+    card: Boolean(e.WAYFORPAY_MERCHANT_ACCOUNT && e.WAYFORPAY_SECRET_KEY),
+    // наложку принимает только местный поставщик (CJ отправляет из-за границы)
+    cod: e.COD_ENABLED && suppliers.length > 0 && suppliers.every((s) => s === "yml" || (s === "mock" && e.NODE_ENV !== "production")),
+  };
 }
 
 /** Для тестов: сбросить кэш после изменения process.env */

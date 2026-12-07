@@ -42,6 +42,17 @@ export function buildMessage(kind: NotificationKind, o: OrderWithItems): { subje
   const footer = `\n\nСтатус замовлення: ${orderUrl(o)}\nПитання? ${e.SELLER_EMAIL}, ${e.SELLER_PHONE}\n${e.SHOP_NAME}`;
   switch (kind as "order_confirmed" | "delivered") {
     case "order_confirmed":
+      if (o.paymentMethod === "cod") {
+        return {
+          subject: `Замовлення ${o.number} прийнято`,
+          text:
+            `Вітаємо, ${o.customerName}!\n\nДякуємо за замовлення ${o.number}.\n\n${items}\n\n` +
+            `Оплата: при отриманні на Новій Пошті — ${formatUah(o.total)} (перевізник може стягнути свою комісію за переказ).\n` +
+            `Доставка: ${o.region}, ${o.city}, ${o.address}.\nНадішлемо номер ТТН, щойно посилку буде відправлено.` +
+            footer,
+          sms: `${e.SHOP_NAME}: замовлення ${o.number} прийнято, оплата при отриманні. ТТН надішлемо після відправки.`,
+        };
+      }
       return {
         subject: `Замовлення ${o.number} оплачено`,
         text:

@@ -153,7 +153,9 @@ function orderEmail(input: Parameters<SupplierAdapter["createOrder"]>[0]): strin
     `${a.region}, ${a.city}`,
     `${a.address}${a.postalCode ? `, індекс ${a.postalCode}` : ""}`,
     "",
-    "Оплата: заказ ОПЛАЧЕНИЙ покупцем (не накладений платіж).",
+    input.cashOnDeliveryUah
+      ? `Оплата: НАКЛАДЕНИЙ ПЛАТІЖ на суму ${input.cashOnDeliveryUah} грн (покупець платить при отриманні).`
+      : "Оплата: замовлення ОПЛАЧЕНЕ покупцем (не накладений платіж).",
     input.comment ? `Коментар клієнта: ${input.comment}` : "",
     "",
     `Будь ласка, надішліть ТТН у відповідь на цей лист із номером ${input.orderNumber} у темі.`,

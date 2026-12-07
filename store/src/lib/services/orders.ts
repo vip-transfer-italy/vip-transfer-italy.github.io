@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { z } from "zod";
 import { db } from "../db";
-import { env } from "../env";
+import { env, paymentMethods } from "../env";
 import { log } from "../logger";
 import { rateFor } from "../settings";
 import { notifyCustomer } from "../notify/customer";
@@ -39,6 +39,7 @@ export const CheckoutSchema = z.object({
   address: z.string().trim().min(3, "Вкажіть адресу або відділення Нової Пошти").max(200),
   postalCode: z.string().trim().max(10).default(""),
   comment: z.string().trim().max(500).optional(),
+  paymentMethod: z.enum(["card", "cod"]).default("card"),
   acceptTerms: z.literal(true, { message: "Потрібно погодитися з умовами" }),
 });
 
@@ -96,6 +97,14 @@ export async function createOrder(input: CheckoutInput) {
   const fxRate = await rateFor("USD");
   const suppliers = [...new Set(lines.map((l) => l.v.product.supplier))];
 
+  const methods = paymentMethods(suppliers);
+  const cod = input.paymentMethod === "cod";
+  if (cod && !methods.cod) throw new CheckoutError("Оплата при отриманні доступна лише для товарів зі складу в Україні");
+  if (!cod && !methods.card) throw new CheckoutError("Онлайн-оплата тимчасово недоступна. Оберіть оплату при отриманні.");
+  if (cod && itemsTotal > env().COD_MAX_TOTAL_UAH * 100) {
+    throw new CheckoutError(`Оплата при отриманні доступна для замовлень до ${env().COD_MAX_TOTAL_UAH} грн`);
+  }
+
   let order;
   for (let attempt = 0; ; attempt++) {
     try {
@@ -112,6 +121,8 @@ export async function createOrder(input: CheckoutInput) {
             address: input.address,
             postalCode: input.postalCode,
             comment: input.comment || null,
+            // наложка: заказ сразу подтверждён и уходит поставщику, деньги — при получении
+            ...(cod ? { status: "PAID" as const, paymentMethod: "cod", paymentProvider: "cod" } : {}),
             itemsTotal,
             shippingTotal: 0,
             total: itemsTotal,
@@ -146,6 +157,20 @@ export async function createOrder(input: CheckoutInput) {
     }
   }
 
+  if (cod) {
+    await log.info({
+      action: "order.cod",
+      entity: "order",
+      entityId: order.number,
+      message: `💰 Новый заказ с оплатой при получении: ${itemsTotal / 100} грн, ${input.city}. Передан в автозаказ.`,
+      alert: true,
+    });
+    await notifyCustomer(order.id, "order_confirmed").catch((err) =>
+      log.error({ action: "notify.customer", entity: "order", entityId: order.number, message: String(err) }),
+    );
+    return { order, payment: null, redirect: `/order/${order.id}?t=${order.accessToken}&from=cod` };
+  }
+
   await log.info({ action: "order.created", entity: "order", entityId: order.number, message: `Новый заказ на ${itemsTotal / 100} грн, ждём оплату` });
 
   const e = env();
@@ -161,7 +186,7 @@ export async function createOrder(input: CheckoutInput) {
     client: { firstName, lastName: rest.join(" ") || firstName, email: input.email, phone: input.phone },
   });
 
-  return { order, payment: { action: WAYFORPAY_URL, fields } };
+  return { order, payment: { action: WAYFORPAY_URL, fields }, redirect: null };
 }
 
 export type CallbackResult = { httpStatus: number; body: unknown };
@@ -215,7 +240,7 @@ export async function handlePaymentCallback(cb: WfpCallback, raw?: string): Prom
     if (wasCancelled) {
       await log.warn({ action: "payment.late", entity: "order", entityId: order.number, message: "Оплата пришла после автоотмены заказа — заказ восстановлен, проверьте наличие", alert: true });
     }
-    await log.info({ action: "order.paid", entity: "order", entityId: order.number, message: `Оплачен ${order.total / 100} грн — передан в автозаказ` });
+    await log.info({ action: "order.paid", entity: "order", entityId: order.number, message: `💰 Оплачен заказ ${order.total / 100} грн — передан в автозаказ`, alert: true });
     await notifyCustomer(order.id, "order_confirmed").catch((err) =>
       log.error({ action: "notify.customer", entity: "order", entityId: order.number, message: String(err) }),
     );

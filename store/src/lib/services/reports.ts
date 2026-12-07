@@ -64,6 +64,11 @@ export async function buildDailyReport(): Promise<string> {
     db.actionLog.count({ where: { action: "sync.status", createdAt: { gte: yesterday }, message: { contains: "→ INACTIVE" } } }),
     findStuck(),
   ]);
+  const codInTransit = await db.order.aggregate({
+    where: { paymentMethod: "cod", paidAt: null, status: { in: ["PAID", "SUPPLIER_ORDERED", "SHIPPED"] } },
+    _count: true,
+    _sum: { total: true },
+  });
 
   const balances: string[] = [];
   for (const s of enabledSuppliers()) {
@@ -88,6 +93,7 @@ export async function buildDailyReport(): Promise<string> {
     `Прибыль: <b>${formatUah(d.profit)}</b>${d.revenue ? ` (${Math.round((d.profit / d.revenue) * 100)}%)` : ""}`,
     `Средний чек: ${formatUah(d.avgCheck)}`,
     ``,
+    codInTransit._count ? `Наложка в пути: ${codInTransit._count} на ${formatUah(codInTransit._sum.total ?? 0)} (в выручку — после получения)` : "",
     `За 30 дней: ${m.orders} заказов · выручка ${formatUah(m.revenue)} · прибыль ${formatUah(m.profit)}`,
     ``,
     `Товаров в продаже: ${active} · на модерации: ${moderation}${moderation ? " 👀" : ""} · снято за сутки: ${deactivated}`,

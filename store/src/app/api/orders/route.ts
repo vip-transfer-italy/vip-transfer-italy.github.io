@@ -21,8 +21,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Перевірте дані форми", fields: parsed.error.issues.map((i) => i.path.join(".")) }, { status: 400 });
   }
   try {
-    const { order, payment } = await createOrder(parsed.data);
-    return NextResponse.json({ orderId: order.id, number: order.number, payment });
+    const { order, payment, redirect } = await createOrder(parsed.data);
+    return NextResponse.json({ orderId: order.id, number: order.number, payment, redirect });
   } catch (err) {
     if (err instanceof CheckoutError) return NextResponse.json({ error: err.message }, { status: err.status });
     await log.error({ action: "order.create", message: `Ошибка оформления заказа: ${errMessage(err)}` });

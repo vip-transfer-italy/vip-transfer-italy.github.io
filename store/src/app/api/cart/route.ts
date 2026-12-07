@@ -24,7 +24,7 @@ export async function POST(req: Request) {
       available: v.active && v.stock > 0 && v.product.status === "ACTIVE" && v.price > 0,
       deliveryDaysMin: v.product.deliveryDaysMin,
       deliveryDaysMax: v.product.deliveryDaysMax,
-      international: v.product.supplier !== "yml",
+      international: v.product.supplier === "cj",
     })),
   });
 }

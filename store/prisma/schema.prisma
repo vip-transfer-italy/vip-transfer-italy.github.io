@@ -121,6 +121,8 @@ model Order {
   costTotal        Int         // ожидаемая себестоимость (закупка + доставка), копейки UAH
   fxRate           Decimal     @db.Decimal(10, 4) // курс USD→UAH на момент заказа
 
+  /// card — онлайн-оплата WayForPay; cod — наложенный платёж (оплата при получении на Новой Почте)
+  paymentMethod    String      @default("card")
   paymentProvider  String      @default("wayforpay")
   paidAmount       Int?
   paidAt           DateTime?

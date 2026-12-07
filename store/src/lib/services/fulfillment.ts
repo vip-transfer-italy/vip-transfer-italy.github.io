@@ -30,6 +30,8 @@ async function refreshOrderStatus(orderId: string) {
         status: next,
         ...(next === "SHIPPED" && !o.shippedAt ? { shippedAt: new Date() } : {}),
         ...(next === "DELIVERED" ? { deliveredAt: new Date() } : {}),
+        // наложка: деньги получены в момент вручения посылки
+        ...(next === "DELIVERED" && o.paymentMethod === "cod" && !o.paidAt ? { paidAt: new Date(), paidAmount: o.total, paymentStatus: "COD delivered" } : {}),
       },
     });
   }
@@ -57,6 +59,8 @@ async function placeOne(so: SupplierOrder & { order: { id: string; number: strin
       },
       logisticName: order.items[0]?.variant.product.logisticName,
       comment: order.comment,
+      cashOnDeliveryUah:
+        order.paymentMethod === "cod" ? order.items.reduce((s, i) => s + i.unitPrice * i.quantity, 0) / 100 : null,
       items: order.items.map((i) => ({
         variantId: i.variant.supplierVariantId,
         productId: i.variant.product.supplierProductId,
@@ -149,7 +153,7 @@ export async function runTracking() {
       if (st.state === "cancelled") {
         await db.supplierOrder.update({ where: { id: so.id }, data: { status: "CANCELLED", lastError: st.raw ?? "cancelled" } });
         await db.order.update({ where: { id: so.orderId }, data: { status: "NEEDS_ATTENTION" } });
-        await log.error({ action: "tracking.cancelled", entity: "order", entityId: so.order.number, message: `Поставщик/перевозчик отменил отправку (${st.raw ?? "—"}). Свяжитесь с клиентом.` });
+        await log.error({ action: "tracking.cancelled", entity: "order", entityId: so.order.number, message: `${so.order.paymentMethod === "cod" ? "Клиент отказался от посылки / возврат" : "Поставщик/перевозчик отменил отправку"} (${st.raw ?? "—"}). Свяжитесь с клиентом и поставщиком.` });
       }
     } catch (err) {
       await log.warn({ action: "tracking.check", entity: "order", entityId: so.order.number, message: errMessage(err) });

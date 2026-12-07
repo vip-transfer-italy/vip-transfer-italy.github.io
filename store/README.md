@@ -5,7 +5,7 @@
 | Что | Как работает | Где в коде |
 |---|---|---|
 | Витрина | Каталог, карточки, корзина и оформление на одной странице, мобильная вёрстка, SEO (meta, OpenGraph, JSON-LD, sitemap, robots) | `src/app` |
-| Оплата | WayForPay: подписанная форма + серверный callback, проверка подписи и суммы | `src/lib/payments`, `src/lib/services/orders.ts` |
+| Оплата | WayForPay (подпись + проверка суммы) и/или **наложенный платёж** на Новой Почте — можно стартовать без эквайринга | `src/lib/payments`, `src/lib/services/orders.ts` |
 | Поставщики | CJ Dropshipping (API), местный поставщик с YML-фидом (Нова Пошта 1–4 дня), mock для разработки | `src/lib/suppliers` |
 | Автоимпорт | По расписанию ищет товары по ключевым словам категорий, фильтрует по рейтингу, отзывам, сроку доставки, марже | `src/lib/services/catalog.ts`, `rules.ts` |
 | Тексты | Claude API переводит и переписывает карточку своими словами + помечает бренды и запрещённые товары | `src/lib/content/rewrite.ts` |
@@ -18,6 +18,7 @@
 | Реклама | Фиды для Google Merchant / Meta и для Prom.ua / Rozetka, GA4 и Meta Pixel | `/feeds/google.xml`, `/feeds/yml.xml` |
 
 Документы:
+- **[docs/FREE_START.md](docs/FREE_START.md)** — бесплатный старт за вечер: наложка + Oracle Free + DuckDNS.
 - **[docs/DEPLOY.md](docs/DEPLOY.md)** — пошаговый запуск для новичка.
 - **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** — выбор стека, сравнение с Shopify, схемы процессов.
 - **[docs/GROWTH.md](docs/GROWTH.md)** — как получить первые заказы и честная экономика.

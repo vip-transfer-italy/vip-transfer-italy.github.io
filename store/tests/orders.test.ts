@@ -11,8 +11,8 @@ describe("создание заказа", () => {
     const { order, payment } = await createOrder(input);
     expect(order.total).toBe(v.price * 2);
     expect(order.status).toBe("PENDING_PAYMENT");
-    expect(payment.fields.amount).toBe(String((v.price * 2) / 100));
-    expect(payment.fields.orderReference).toBe(order.number);
+    expect(payment!.fields.amount).toBe(String((v.price * 2) / 100));
+    expect(payment!.fields.orderReference).toBe(order.number);
     const so = await db.supplierOrder.findMany({ where: { orderId: order.id } });
     expect(so).toHaveLength(1);
     expect(so[0].supplier).toBe("mock");
@@ -86,5 +86,50 @@ describe("обработка оплаты WayForPay", () => {
     const after = await db.order.findUniqueOrThrow({ where: { id: o.id } });
     expect(after.status).toBe("PENDING_PAYMENT");
     expect(after.paymentStatus).toBe("Declined");
+  });
+});
+
+describe("наложенный платёж", () => {
+  it("заказ сразу подтверждён и уходит поставщику с суммой наложки, выручка — после доставки", async () => {
+    const { runFulfillment, runTracking } = await import("@/lib/services/fulfillment");
+    const { mockState } = await import("@/lib/suppliers/mock");
+    const p = await importMock();
+    const { order, payment, redirect } = await createOrder(CheckoutSchema.parse({ ...checkout(p.variants[0].id), paymentMethod: "cod" }));
+    expect(payment).toBeNull();
+    expect(redirect).toContain(`/order/${order.id}`);
+    expect(order.status).toBe("PAID");
+    expect(order.paidAt).toBeNull();
+    expect(await db.actionLog.count({ where: { action: "order.cod" } })).toBe(1);
+
+    await runFulfillment();
+    const so = await db.supplierOrder.findFirstOrThrow({ where: { orderId: order.id } });
+    expect(so.status).toBe("ORDERED");
+    mockState.orders.get(so.supplierOrderId!)!.tracking = "20450000000000";
+    mockState.orders.get(so.supplierOrderId!)!.delivered = true;
+    await runTracking();
+    await runTracking();
+    const after = await db.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(after.status).toBe("DELIVERED");
+    expect(after.paidAmount).toBe(order.total);
+    expect(after.paidAt).not.toBeNull();
+  });
+
+  it("отклоняет наложку сверх лимита", async () => {
+    const p = await importMock();
+    await db.variant.update({ where: { id: p.variants[0].id }, data: { price: 400_000 } });
+    await expect(createOrder(CheckoutSchema.parse({ ...checkout(p.variants[0].id), paymentMethod: "cod" }))).rejects.toThrow(/до 3000 грн/);
+  });
+
+  it("не даёт наложку при выключенной опции", async () => {
+    const { resetEnvCache } = await import("@/lib/env");
+    process.env.COD_ENABLED = "false";
+    resetEnvCache();
+    try {
+      const p = await importMock();
+      await expect(createOrder(CheckoutSchema.parse({ ...checkout(p.variants[0].id), paymentMethod: "cod" }))).rejects.toThrow(/недоступна|лише/);
+    } finally {
+      delete process.env.COD_ENABLED;
+      resetEnvCache();
+    }
   });
 });

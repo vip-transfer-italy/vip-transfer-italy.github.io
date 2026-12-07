@@ -112,7 +112,13 @@ export default async function ProductPage({ params }: { params: P }) {
             <p>Вартість доставки вже включена в ціну.</p>
           </div>
           <div className="info-box">
-            <p><b>💳 Оплата</b> карткою Visa/Mastercard, Apple Pay, Google Pay.</p>
+            <p>
+              <b>💳 Оплата</b>{" "}
+              {[
+                e.WAYFORPAY_MERCHANT_ACCOUNT ? "карткою Visa/Mastercard, Apple Pay, Google Pay" : null,
+                local && e.COD_ENABLED ? "при отриманні на Новій Пошті" : null,
+              ].filter(Boolean).join(" або ")}.
+            </p>
             <p><b>↩️ Повернення</b> протягом 14 днів. <a href="/returns">Умови</a></p>
           </div>
         </div>

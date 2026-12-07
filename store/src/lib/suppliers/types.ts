@@ -58,6 +58,8 @@ export interface CreateSupplierOrderInput {
   logisticName?: string | null;
   items: Array<{ variantId: string; productId: string; quantity: number; title: string; variantName: string }>;
   comment?: string | null;
+  /** Наложенный платёж: сумма в гривнах, которую перевозчик берёт с клиента */
+  cashOnDeliveryUah?: number | null;
 }
 
 export interface SupplierOrderResult {
