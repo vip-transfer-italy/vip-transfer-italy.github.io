@@ -1,0 +1,235 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Статус товара в каталоге
+enum ProductStatus {
+  MODERATION // ждёт проверки владельцем (новый импорт или подозрительный)
+  ACTIVE     // продаётся
+  INACTIVE   // снят с продажи автоматически (нет у поставщика / маржа ниже минимума)
+  REJECTED   // отклонён владельцем, повторно не импортируется
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  slug      String    @unique
+  name      String
+  /// Ключевые слова (англ.) для поиска у поставщика при автоимпорте
+  keywords  String[]
+  supplierCategoryId String?
+  sortOrder Int       @default(0)
+  products  Product[]
+}
+
+model Product {
+  id                String        @id @default(cuid())
+  slug              String        @unique
+  supplier          String        // "cj" | "yml" | "mock"
+  supplierProductId String
+  status            ProductStatus @default(MODERATION)
+  moderationNote    String?       // почему товар попал на модерацию / был снят
+
+  title             String
+  description       String        // HTML-безопасный простой текст с переносами
+  bullets           String[]
+  seoTitle          String?
+  seoDescription    String?
+  originalTitle     String        // исходные данные поставщика — только для админки
+  originalDescription String
+
+  images            String[]
+  categoryId        String?
+  category          Category?     @relation(fields: [categoryId], references: [id])
+
+  // Минимальная цена среди активных вариантов (копейки) — для сортировки/каталога
+  priceFrom         Int           @default(0)
+  deliveryDaysMin   Int
+  deliveryDaysMax   Int
+  /// Валюта закупки у поставщика: USD (CJ) или UAH (местные поставщики)
+  costCurrency      String        @default("USD")
+  /// Доставка от поставщика до клиента в валюте закупки (включена в цену товара)
+  shippingCost      Decimal       @db.Decimal(10, 2) @default(0)
+  brand             String?
+  logisticName      String?
+
+  rating            Decimal?      @db.Decimal(3, 2)
+  reviewsCount      Int           @default(0)
+
+  lastSyncedAt      DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  variants          Variant[]
+
+  @@unique([supplier, supplierProductId])
+  @@index([status, categoryId])
+}
+
+model Variant {
+  id                String   @id @default(cuid())
+  productId         String
+  product           Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  supplierVariantId String
+  name              String   // "Сірий / 30 см"
+  sku               String?
+  image             String?
+  cost              Decimal  @db.Decimal(10, 2) // закупка у поставщика, в Product.costCurrency
+  price             Int      // розничная цена, копейки UAH
+  stock             Int      @default(0)
+  active            Boolean  @default(true)
+  updatedAt         DateTime @updatedAt
+  orderItems        OrderItem[]
+
+  @@unique([productId, supplierVariantId])
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT   // создан, ждём оплату
+  PAID              // оплачен, ждёт автозаказа у поставщика
+  SUPPLIER_ORDERED  // заказы у всех поставщиков созданы
+  SHIPPED           // хотя бы одна посылка отправлена (есть трек-номер)
+  DELIVERED
+  CANCELLED         // не оплачен / отменён
+  REFUNDED
+  NEEDS_ATTENTION   // автоматика не справилась — нужен владелец
+}
+
+model Order {
+  id               String      @id @default(cuid())
+  number           String      @unique // человекочитаемый, он же orderReference в WayForPay
+  accessToken      String      // для страницы статуса заказа без логина
+  status           OrderStatus @default(PENDING_PAYMENT)
+
+  customerName     String
+  email            String
+  phone            String
+  region           String
+  city             String
+  address          String
+  postalCode       String
+  comment          String?
+
+  currency         String      @default("UAH")
+  itemsTotal       Int         // копейки
+  shippingTotal    Int         @default(0)
+  total            Int         // копейки — ровно столько должен прислать эквайринг
+  costTotal        Int         // ожидаемая себестоимость (закупка + доставка), копейки UAH
+  fxRate           Decimal     @db.Decimal(10, 4) // курс USD→UAH на момент заказа
+
+  paymentProvider  String      @default("wayforpay")
+  paidAmount       Int?
+  paidAt           DateTime?
+  paymentStatus    String?     // сырой статус от эквайринга
+
+  shippedAt        DateTime?
+  deliveredAt      DateTime?
+
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  items            OrderItem[]
+  notifications    Notification[]
+  shipments        SupplierOrder[]
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+enum SupplierOrderStatus {
+  PENDING    // ещё не создан у поставщика
+  ORDERED    // создан и оплачен у поставщика
+  SHIPPED    // есть трек-номер
+  DELIVERED
+  CANCELLED
+  FAILED     // попытки исчерпаны / неустранимая ошибка — нужен владелец
+}
+
+/// Заказ у конкретного поставщика (один заказ клиента может содержать товары разных поставщиков)
+model SupplierOrder {
+  id              String              @id @default(cuid())
+  orderId         String
+  order           Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  supplier        String
+  status          SupplierOrderStatus @default(PENDING)
+  supplierOrderId String?
+  attempts        Int                 @default(0)
+  lastError       String?
+  nextAttemptAt   DateTime            @default(now())
+  cost            Int?                // фактическая стоимость у поставщика, копейки UAH
+  trackingNumber  String?
+  carrier         String?
+  trackingUrl     String?
+  orderedAt       DateTime?
+  shippedAt       DateTime?
+  deliveredAt     DateTime?
+  lastCheckAt     DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  items           OrderItem[]
+
+  @@unique([orderId, supplier])
+  @@index([status, nextAttemptAt])
+}
+
+model OrderItem {
+  id          String  @id @default(cuid())
+  orderId     String
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variantId   String
+  variant     Variant @relation(fields: [variantId], references: [id])
+  supplierOrderId String?
+  supplierOrder   SupplierOrder? @relation(fields: [supplierOrderId], references: [id])
+  title       String  // снимок названия на момент заказа
+  variantName String
+  quantity    Int
+  unitPrice   Int     // копейки
+  unitCost    Int     // себестоимость единицы с доставкой, копейки UAH
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  kind      String   // order_confirmed | shipped:<supplierOrderId> | delivered
+  channel   String   // email | sms
+  status    String   // sent | failed | skipped
+  error     String?
+  createdAt DateTime @default(now())
+
+  @@unique([orderId, kind, channel])
+}
+
+/// Журнал всех автоматических действий
+model ActionLog {
+  id        String   @id @default(cuid())
+  level     String   // info | warn | error
+  action    String   // payment.callback, import.run, sync.product, fulfillment.create ...
+  entity    String?
+  entityId  String?
+  message   String
+  meta      Json?
+  resolved  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([level, createdAt])
+  @@index([entity, entityId])
+}
+
+/// Простое key-value хранилище (курс валют, курсор импорта и т.п.)
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+/// Блокировка задач, чтобы два воркера не делали одно и то же
+model JobLock {
+  name      String   @id
+  lockedAt  DateTime
+  lockedBy  String
+}
