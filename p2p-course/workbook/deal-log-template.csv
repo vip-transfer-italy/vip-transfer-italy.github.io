@@ -1,0 +1,3 @@
+date,time,exchange,order_id,side,role,asset,amount_crypto,price,amount_fiat,fiat,payment_method,my_card,counterparty_nick,counterparty_name,payer_name_matches,exchange_fee,exchange_fee_currency,bank_fee,status,risk_level,notes
+2026-01-15,14:03,ПРИМЕР-Биржа,EXAMPLE-0001,BUY,TAKER,USDT,48.39,41.33,2000.00,UAH,Банк A,*1234,ПРИМЕР_Trader,Иван П.,YES,0,USDT,0,COMPLETED,GREEN,"ПРИМЕР: вымышленная строка, удалите перед работой"
+2026-01-15,16:11,ПРИМЕР-Биржа,EXAMPLE-0002,SELL,TAKER,USDT,48.00,41.05,1970.40,UAH,Банк A,*1234,ПРИМЕР_Buyer,Олена К.,YES,0,USDT,0,COMPLETED,GREEN,"ПРИМЕР: вымышленная строка, удалите перед работой"
