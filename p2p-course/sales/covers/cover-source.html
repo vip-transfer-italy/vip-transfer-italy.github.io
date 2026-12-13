@@ -1,0 +1,35 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:var(--w);height:var(--h);overflow:hidden;background:#0a1512;color:#fff;font-family:Manrope,sans-serif;position:relative}
+.glow{position:absolute;border-radius:50%;filter:blur(90px);opacity:.55}
+.g1{width:700px;height:700px;background:#1f9d74;right:-200px;top:-160px}
+.g2{width:500px;height:500px;background:#0f5e8c;left:-220px;bottom:-200px;opacity:.45}
+.grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:60px 60px}
+.wrap{position:absolute;inset:0;padding:var(--pad);display:flex;flex-direction:column}
+.tag{display:inline-flex;align-self:flex-start;gap:10px;align-items:center;font:700 26px Manrope;padding:12px 22px;border-radius:40px;background:rgba(38,161,123,.18);border:2px solid #26a17b;color:#7ff0c6}
+h1{font:800 var(--t)/1.02 Unbounded,sans-serif;margin-top:var(--gap);letter-spacing:-1px}
+h1 span{color:#3ee0a5}
+.sub{font:600 var(--s)/1.2 Unbounded,sans-serif;color:#d8efe6;margin-top:22px}
+.art{position:absolute;right:var(--ax);top:var(--ay);width:var(--aw)}
+.list{margin-top:auto;display:flex;flex-wrap:wrap;gap:14px}
+.list div{font:700 28px Manrope;padding:14px 22px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+.list b{color:#3ee0a5}
+</style></head><body>
+<div class="glow g1"></div><div class="glow g2"></div><div class="grid"></div>
+<svg class="art" viewBox="-20 -20 570 560" xmlns="http://www.w3.org/2000/svg">
+ <defs><linearGradient id="c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4ff0b5"/><stop offset="1" stop-color="#16805d"/></linearGradient></defs>
+ <circle cx="260" cy="250" r="150" fill="url(#c)"/><circle cx="260" cy="250" r="126" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="4"/>
+ <text x="260" y="276" text-anchor="middle" font-family="Unbounded" font-weight="800" font-size="64" fill="#fff">USDT</text>
+ <g transform="translate(40 60)"><circle r="46" fill="#13261f" stroke="#3ee0a5" stroke-width="4"/><circle cy="-10" r="14" fill="#3ee0a5"/><path d="M-24 26c4-18 44-18 48 0" fill="#3ee0a5"/></g>
+ <g transform="translate(480 440)"><circle r="46" fill="#13261f" stroke="#7cc3ff" stroke-width="4"/><circle cy="-10" r="14" fill="#7cc3ff"/><path d="M-24 26c4-18 44-18 48 0" fill="#7cc3ff"/></g>
+ <path d="M80 112 Q120 160 150 170" fill="none" stroke="#3ee0a5" stroke-width="5" stroke-dasharray="10 10"/><path d="M440 388 Q400 340 370 330" fill="none" stroke="#7cc3ff" stroke-width="5" stroke-dasharray="10 10"/>
+ <g transform="translate(410 120)"><path d="M0-58 50-38v34c0 34-22 58-50 70C-28 54-50 30-50-4v-34z" fill="#0f2a21" stroke="#3ee0a5" stroke-width="5"/><path d="M-22 2 -6 18 24-14" fill="none" stroke="#3ee0a5" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>
+<div class="wrap">
+ <div class="tag">Онлайн-курс · 31 урок</div>
+ <h1>P2P-торговля<br><span>криптой</span></h1>
+ <div class="sub">безопасный старт<br>для новичков</div>
+ <div class="list"><div>Binance · Bybit · OKX</div><div><b>✓</b> защита от мошенников</div><div><b>✓</b> расчёт прибыли</div><div><b>✓</b> только легально</div></div>
+</div></body></html>
